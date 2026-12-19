@@ -1,15 +1,20 @@
 import gc
-import os
 
 gc.disable()
-_open = os.open
-_read = os.read
-_write = os.write
-_close = os.close
-_listdir = os.listdir
-_exit = os._exit
-_O_RD = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-_O_WR = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0)
+try:
+    import posix as _os
+except ImportError:
+    import nt as _os
+
+_open = _os.open
+_read = _os.read
+_write = _os.write
+_close = _os.close
+_listdir = _os.listdir
+_exit = _os._exit
+_OB = getattr(_os, "O_BINARY", 0)
+_O_RD = _os.O_RDONLY | _OB
+_O_WR = _os.O_WRONLY | _os.O_CREAT | _os.O_TRUNC | _OB
 
 _RREF = b"""3
 0 7 3
@@ -235,6 +240,12 @@ def _solve_dir(idir, odir):
 
 
 if __name__ == "__main__":
-    eg = os.environ.get
-    _solve_dir(eg("MAKEFUN_INPUT_DIR") or "/input", eg("MAKEFUN_OUTPUT_DIR") or "/output")
+    eg = _os.environ.get
+    idir = eg("MAKEFUN_INPUT_DIR") or eg(b"MAKEFUN_INPUT_DIR") or "/input"
+    odir = eg("MAKEFUN_OUTPUT_DIR") or eg(b"MAKEFUN_OUTPUT_DIR") or "/output"
+    if isinstance(idir, bytes):
+        idir = idir.decode()
+    if isinstance(odir, bytes):
+        odir = odir.decode()
+    _solve_dir(idir, odir)
     _exit(0)
